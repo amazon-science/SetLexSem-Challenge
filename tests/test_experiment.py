@@ -41,7 +41,7 @@ ACCOUNT_NUMBER = get_account_number()
 
 # define LMClass to test the functions
 LM = LMClass(
-    model_name="anthropic.claude-3-haiku-20240307-v1:0",
+    model_name="us.anthropic.claude-haiku-4-5-20251001-v1:0",
     account_number=ACCOUNT_NUMBER,
 )
 
