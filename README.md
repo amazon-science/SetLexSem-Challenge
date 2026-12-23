@@ -1,5 +1,8 @@
 # SetLexSem Challenge
 
+> [!IMPORTANT]
+> This repository is no longer maintained. We keep it available so that others can reproduce the results in the paper. We do not monitor issues or pull requests, and we do not plan further releases. The code was last updated in December 2026 to use the language models available on Amazon Bedrock at that time.
+
 ## Overview
 
 This research repository maintains the code and the results for the research paper: SETLEXSEM CHALLENGE: Using Set Operations to Evaluate the Lexical and Semantic Robustness of Language Models.
