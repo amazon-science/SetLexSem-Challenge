@@ -6,7 +6,11 @@ from collections.abc import Iterable
 
 from tqdm import tqdm
 
-from setlexsem.experiment.lmapi import get_context_length, parse_lm_response
+from setlexsem.experiment.lmapi import (
+    get_context_length,
+    is_anthropic_text_completion_model,
+    parse_lm_response,
+)
 from setlexsem.generate.prompt import get_ground_truth, get_prompt, is_correct
 
 # define the logger
@@ -28,7 +32,7 @@ def run_experiment(
     lm_model_name = lm.get_model_name()
     add_roles = False
     if "anthropic" in lm_model_name:
-        if "claude-3" not in lm_model_name:
+        if is_anthropic_text_completion_model(lm_model_name):
             add_roles = True
 
     for i in tqdm(range(num_runs)):

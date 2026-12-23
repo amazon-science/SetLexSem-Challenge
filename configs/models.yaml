@@ -39,7 +39,29 @@ us.amazon.nova-lite-v1:0:
   price_in: 6.0e-8
   price_out:  2.4e-7
   short_name: nova-lite
-us.amazon.nova-pro-v1:
+us.amazon.nova-pro-v1:0:
   price_in: 8.0e-7
-  price_out:  3.2e-7
+  price_out: 3.2e-6
   short_name: nova-pro
+us.amazon.nova-2-lite-v1:0:
+  price_in: 3.3e-7
+  price_out: 2.75e-6
+  short_name: nova-2-lite
+# Claude 4.5+ prices are Anthropic list prices; Bedrock bills these models
+# through AWS Marketplace, so check the Bedrock pricing page for exact rates.
+us.anthropic.claude-haiku-4-5-20251001-v1:0:
+  price_in: 1.0e-6
+  price_out: 5.0e-6
+  short_name: haiku-4-5
+us.anthropic.claude-haiku-5-5:
+  price_in: 1.0e-7
+  price_out: 5.0e-7
+  short_name: haiku-5-5
+us.anthropic.claude-sonnet-5-5:
+  price_in: 2.0e-6
+  price_out: 1.0e-5
+  short_name: sonnet-5-5
+us.anthropic.claude-opus-5-5:
+  price_in: 4.0e-6
+  price_out: 2.0e-5
+  short_name: opus-5-5

@@ -9,7 +9,7 @@ RANDOM_SEED_VAL: 292  # The random seed value to use
 OP_LIST:  # The list of operations to perform
   - "union"
 
-MODEL_NAME: "anthropic.claude-3-haiku-20240307-v1:0"
+MODEL_NAME: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 # Sampler/Sets configuration
 SET_TYPES:  # The types of sets to use in the experiment

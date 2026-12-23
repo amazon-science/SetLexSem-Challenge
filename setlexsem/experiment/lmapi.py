@@ -1,4 +1,4 @@
-""" Language Model API """
+"""Language Model API"""
 
 import ast
 import json
@@ -29,28 +29,59 @@ CONTEXT_LENGTHS = {
     "meta.llama3-70b-instruct-v1:0": 8000,
     "anthropic.claude-3-5-haiku-20241022-v1:0": 200000,
     "anthropic.claude-3-5-sonnet-20241022-v2:0": 200000,
+    "us.anthropic.claude-haiku-4-5-20251001-v1:0": 200000,
+    "us.anthropic.claude-haiku-5-5": 1000000,
+    "us.anthropic.claude-sonnet-5-5": 1000000,
+    "us.anthropic.claude-opus-5-5": 1000000,
     "amazon.nova-micro-v1:0": 128000,
     "amazon.nova-lite-v1:0": 300000,
     "amazon.nova-pro-v1:0": 300000,
+    "us.amazon.nova-2-lite-v1:0": 1000000,
 }
 
-
-BEDROCK_MODELS = [
+# Models used in the paper that are no longer available on Bedrock. They stay
+# listed so that published results can still be loaded and analyzed.
+RETIRED_BEDROCK_MODELS = [
     "anthropic.claude-instant-v1",
     "anthropic.claude-v2:1",
     "anthropic.claude-3-sonnet-20240229-v1:0",
     "anthropic.claude-3-haiku-20240307-v1:0",
-    "mistral.mistral-large-2402-v1:0",
-    "mistral.mistral-small-2402-v1:0",
-    "meta.llama3-70b-instruct-v1:0",
     "anthropic.claude-3-5-haiku-20241022-v1:0",
     "anthropic.claude-3-5-sonnet-20241022-v2:0",
+    "meta.llama3-70b-instruct-v1:0",
+]
+
+BEDROCK_MODELS = [
+    "mistral.mistral-large-2402-v1:0",
+    "mistral.mistral-small-2402-v1:0",
+    "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "us.anthropic.claude-haiku-5-5",
+    "us.anthropic.claude-sonnet-5-5",
+    "us.anthropic.claude-opus-5-5",
     "us.amazon.nova-micro-v1:0",
     "us.amazon.nova-lite-v1:0",
     "us.amazon.nova-pro-v1:0",
+    "us.amazon.nova-2-lite-v1:0",
 ]
 
+# Sampling parameters each Claude model accepts. Claude 4.5 models reject
+# temperature and top_p together; Claude 5.5 models reject all three. Models
+# not listed here accept temperature, top_k, and top_p.
+ANTHROPIC_SAMPLING_PARAMS = {
+    "us.anthropic.claude-haiku-4-5-20251001-v1:0": ("temperature", "top_k"),
+    "us.anthropic.claude-haiku-5-5": (),
+    "us.anthropic.claude-sonnet-5-5": (),
+    "us.anthropic.claude-opus-5-5": (),
+}
+
 SUPPORTED_MODELS = BEDROCK_MODELS + ["openai.gpt-3.5-turbo-0613"]
+
+
+def is_anthropic_text_completion_model(model_id):
+    """Claude Instant and Claude 2 use the legacy Text Completions API; all
+    later Claude models use the Messages API."""
+    return "claude-instant" in model_id or "claude-v2" in model_id
+
 
 PRICING_PER_TOKEN = read_yaml(os.path.join(PATH_ROOT, "configs/models.yaml"))
 
@@ -63,6 +94,11 @@ class LMClass:
     def __init__(
         self, model_name, account_number=None, temperature=0, top_k=1, top_p=1
     ):
+        if model_name in RETIRED_BEDROCK_MODELS:
+            raise ValueError(
+                f"{model_name} has been retired on Bedrock. Choose one of: "
+                f"{', '.join(BEDROCK_MODELS)}"
+            )
         assert (
             model_name in SUPPORTED_MODELS
         ), f"{model_name} is not defined and tested"
@@ -202,7 +238,13 @@ def make_bedrock_body(
                 CONTEXT_LENGTHS[model_id] - num_input_tokens, 8191
             )
 
-            if "claude-3" in model_id:
+            if not is_anthropic_text_completion_model(model_id):
+                sampling = {
+                    "temperature": temperature,
+                    "top_k": top_k,
+                    "top_p": top_p,
+                }
+                allowed = ANTHROPIC_SAMPLING_PARAMS.get(model_id, sampling)
                 body = json.dumps(
                     {
                         "messages": [
@@ -213,9 +255,7 @@ def make_bedrock_body(
                         ],
                         "max_tokens": max_tokens_to_sample,
                         "stop_sequences": [],
-                        "temperature": temperature,
-                        "top_k": top_k,
-                        "top_p": top_p,
+                        **{k: v for k, v in sampling.items() if k in allowed},
                         "anthropic_version": "bedrock-2023-05-31",
                     }
                 )
@@ -396,11 +436,16 @@ def get_bedrock_lm_response(
         bedrock_response = json.loads(
             lm_output.get("body").read().decode("utf8")
         )
-        if "claude-3" in model_id:
-            assert (
-                len(bedrock_response["content"]) == 1
-            ), "the response has to be 1 item only"
-            output_text = bedrock_response["content"][0]["text"]
+        if not is_anthropic_text_completion_model(model_id):
+            stop_reason = bedrock_response.get("stop_reason")
+            if stop_reason in ("refusal", "max_tokens"):
+                LOGGER.warning("%s stopped with %s", model_id, stop_reason)
+            # newer models may return thinking blocks before the text
+            output_text = "".join(
+                block["text"]
+                for block in bedrock_response["content"]
+                if block["type"] == "text"
+            )
         else:
             if debug:
                 print(f'Stop Reason: {bedrock_response["stop_reason"]}')
